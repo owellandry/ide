@@ -112,10 +112,50 @@ const DEFAULT_AI_SETTINGS: AISettings = {
 };
 
 const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
-  fontSize: 20,
+  fontSize: 15,
   fontFamily: "'Fira Code', 'Cascadia Code', Consolas, monospace",
   theme: "trixty-dark",
-  lineHeight: 24,
+  lineHeight: 22,
+};
+
+const clampNumber = (
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+) => {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return fallback;
+  }
+  return Math.max(min, Math.min(max, value));
+};
+
+const sanitizeEditorSettings = (
+  settings?: Partial<EditorSettings> | null,
+): EditorSettings => {
+  const fontSize = clampNumber(settings?.fontSize, 11, 28, DEFAULT_EDITOR_SETTINGS.fontSize);
+  const requestedLineHeight = clampNumber(
+    settings?.lineHeight,
+    14,
+    42,
+    DEFAULT_EDITOR_SETTINGS.lineHeight,
+  );
+  const lineHeight = Math.max(requestedLineHeight, fontSize + 2);
+  const fontFamily =
+    typeof settings?.fontFamily === "string" && settings.fontFamily.trim().length > 0
+      ? settings.fontFamily
+      : DEFAULT_EDITOR_SETTINGS.fontFamily;
+  const theme =
+    typeof settings?.theme === "string" && settings.theme.trim().length > 0
+      ? settings.theme
+      : DEFAULT_EDITOR_SETTINGS.theme;
+
+  return {
+    fontSize,
+    lineHeight,
+    fontFamily,
+    theme,
+  };
 };
 
 const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
@@ -136,21 +176,156 @@ const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   ],
 };
 
-const getLanguageFromExtension = (filename: string) => {
-  const ext = filename.split(".").pop()?.toLowerCase();
+const FILE_NAME_LANGUAGE_MAP: Record<string, string> = {
+  dockerfile: "dockerfile",
+  containerfile: "dockerfile",
+  makefile: "shell",
+  "cmakelists.txt": "shell",
+  justfile: "shell",
+  ".gitignore": "shell",
+  ".gitattributes": "ini",
+  ".editorconfig": "ini",
+  ".env": "shell",
+  ".env.local": "shell",
+  ".env.development": "shell",
+  ".env.production": "shell",
+  ".bashrc": "shell",
+  ".bash_profile": "shell",
+  ".zshrc": "shell",
+  ".zprofile": "shell",
+  ".profile": "shell",
+  ".npmrc": "ini",
+  ".yarnrc": "ini",
+  ".yarnrc.yml": "yaml",
+  ".prettierrc": "json",
+  ".eslintrc": "json",
+  ".babelrc": "json",
+  ".stylelintrc": "json",
+  ".swcrc": "json",
+};
 
-  // Use dynamic LanguageRegistry if available
-  if (typeof window !== 'undefined' && window.trixty?.languages) {
-    const dynamicLang = window.trixty.languages.getLanguageByExtension(ext || "");
-    if (dynamicLang) return dynamicLang;
+const FILE_EXTENSION_LANGUAGE_MAP: Record<string, string> = {
+  js: "javascript",
+  jsx: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  es6: "javascript",
+  ts: "typescript",
+  tsx: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  "d.ts": "typescript",
+  json: "json",
+  jsonc: "json",
+  json5: "json",
+  html: "html",
+  htm: "html",
+  css: "css",
+  scss: "scss",
+  less: "less",
+  md: "markdown",
+  mdx: "mdx",
+  txt: "plaintext",
+  xml: "xml",
+  svg: "xml",
+  yaml: "yaml",
+  yml: "yaml",
+  toml: "ini",
+  ini: "ini",
+  conf: "ini",
+  cfg: "ini",
+  sh: "shell",
+  bash: "shell",
+  zsh: "shell",
+  fish: "shell",
+  ksh: "shell",
+  env: "shell",
+  ps1: "powershell",
+  psm1: "powershell",
+  psd1: "powershell",
+  cmd: "bat",
+  bat: "bat",
+  py: "python",
+  pyw: "python",
+  rs: "rust",
+  go: "go",
+  java: "java",
+  kt: "kotlin",
+  rb: "ruby",
+  php: "php",
+  swift: "swift",
+  c: "cpp",
+  cc: "cpp",
+  cpp: "cpp",
+  cxx: "cpp",
+  h: "cpp",
+  hpp: "cpp",
+  cs: "csharp",
+  sql: "sql",
+  graphql: "graphql",
+  gql: "graphql",
+  prisma: "graphql",
+  dockerfile: "dockerfile",
+};
+
+const getExtensionCandidates = (fileName: string): string[] => {
+  const parts = fileName.split(".");
+  if (parts.length <= 1) {
+    return [];
   }
 
-  // Fallback map for essential file types if Registry hasn't initialized or for defaults
-  const map: Record<string, string> = {
-    js: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript",
-    json: "json", md: "markdown", txt: "plaintext"
-  };
-  return map[ext!] || "plaintext";
+  const candidates: string[] = [];
+
+  // First try compound extensions (e.g. d.ts, test.js, env.local).
+  for (let i = 1; i < parts.length; i += 1) {
+    const compound = parts.slice(i).join(".");
+    if (compound) {
+      candidates.push(compound);
+    }
+  }
+
+  // Then try each segment from right to left (e.g. example -> sh in run.sh.example).
+  for (let i = parts.length - 1; i >= 1; i -= 1) {
+    const segment = parts[i];
+    if (segment) {
+      candidates.push(segment);
+    }
+  }
+
+  return candidates;
+};
+
+const getLanguageFromExtension = (filename: string) => {
+  const normalizedName = filename.trim().toLowerCase();
+  if (!normalizedName) {
+    return "plaintext";
+  }
+
+  const extensionCandidates = getExtensionCandidates(normalizedName);
+
+  // Prefer dynamically registered language mappings when available.
+  if (typeof window !== "undefined" && window.trixty?.languages) {
+    for (const ext of extensionCandidates) {
+      const dynamicLang = window.trixty.languages.getLanguageByExtension(ext);
+      if (dynamicLang) {
+        return dynamicLang;
+      }
+    }
+  }
+
+  const byExactName = FILE_NAME_LANGUAGE_MAP[normalizedName];
+  if (byExactName) {
+    return byExactName;
+  }
+
+  for (const ext of extensionCandidates) {
+    const byExtension = FILE_EXTENSION_LANGUAGE_MAP[ext];
+    if (byExtension) {
+      return byExtension;
+    }
+  }
+
+  return "plaintext";
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -263,7 +438,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const savedEditorSettings = await trixtyStore.get<EditorSettings | null>("trixty-editor-settings", null);
         console.log("[AppContext] Editor Settings loaded:", !!savedEditorSettings);
         if (savedEditorSettings) {
-          setEditorSettings(savedEditorSettings);
+          setEditorSettings(sanitizeEditorSettings(savedEditorSettings));
         }
 
         // 5. Load System Settings
@@ -322,7 +497,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const updateEditorSettings = useCallback((newSettings: Partial<EditorSettings>) => {
-    setEditorSettings(prev => ({ ...prev, ...newSettings }));
+    setEditorSettings((prev) => sanitizeEditorSettings({ ...prev, ...newSettings }));
   }, []);
 
   const deleteSession = useCallback((id: string) => {
@@ -370,7 +545,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const openFile = useCallback((path: string, name: string, content: string, type: "file" | "virtual" = "file") => {
     setOpenFiles((prev) => {
       const existing = prev.find((f) => f.path === path);
+      const detectedLanguage = type === "virtual" ? existing?.language ?? "plaintext" : getLanguageFromExtension(name);
+
       if (existing) {
+        if (type !== "virtual" && existing.language !== detectedLanguage) {
+          const updatedFile = { ...existing, language: detectedLanguage };
+          setCurrentFile(updatedFile);
+          return prev.map((file) => (file.path === path ? updatedFile : file));
+        }
+
         setCurrentFile(existing);
         return prev;
       }
@@ -386,7 +569,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         name,
         content,
         isModified: false,
-        language: getLanguageFromExtension(name),
+        language: type === "virtual" ? "plaintext" : detectedLanguage,
         type,
       };
       setCurrentFile(newFile);

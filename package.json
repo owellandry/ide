@@ -7,11 +7,16 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "desktop": "npm run version:sync && pnpm --filter @trixty/desktop tauri",
-    "version:sync": "node scripts/sync-version.mjs"
+    "desktop": "npm run version:sync && npm run icons:sync && node scripts/run-desktop-dev.mjs",
+    "version:sync": "node scripts/sync-version.mjs",
+    "icons:sync": "pnpm --filter @trixty/desktop run icons:sync"
   },
   "devDependencies": {
     "turbo": "^2"
   },
-  "packageManager": "pnpm@9.15.0"
+  "packageManager": "pnpm@9.15.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

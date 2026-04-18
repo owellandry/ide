@@ -10,7 +10,12 @@ import { useL10n } from "@/hooks/useL10n";
 import remarkGfm from "remark-gfm";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { safeInvoke as invoke, type OllamaRequest } from "@/api/tauri";
+import {
+  getTauriErrorMessage,
+  isExpectedOllamaUnavailableError,
+  safeInvoke as invoke,
+  type OllamaRequest
+} from "@/api/tauri";
 import { IDE_TOOLS } from "./tools";
 import { getSystemInfo, detectProjectStack, generateAwarenessBlock } from "@/lib/awareness";
 
@@ -137,6 +142,12 @@ const AiChatComponent: React.FC = () => {
       try {
         setOllamaStatus('checking');
         const response = await proxyFetch(`${aiSettings.endpoint}/api/tags`);
+        if (!response.ok) {
+          setOllamaStatus('not_found');
+          setModels([]);
+          return;
+        }
+
         const data = await response.json();
         if (data.models) {
           const models = data.models;
@@ -147,21 +158,25 @@ const AiChatComponent: React.FC = () => {
               const exists = models.find((m: { name: string }) => m.name === savedModel);
               if (savedModel && exists) {
                 setSelectedModel(savedModel);
-              } else if (!selectedModel && models.length > 0) {
-                setSelectedModel(models[0].name);
+              } else {
+                setSelectedModel((currentModel) => currentModel || models[0].name);
               }
             });
           }
         } else {
            setOllamaStatus('not_found');
+           setModels([]);
         }
       } catch (err) {
-        console.error("Failed to fetch Ollama models:", err);
+        if (!isExpectedOllamaUnavailableError(err)) {
+          console.error("Failed to fetch Ollama models:", err);
+        }
+        setModels([]);
         setOllamaStatus('not_found');
       }
     };
     fetchModels();
-  }, [aiSettings.endpoint, selectedModel, proxyFetch]);
+  }, [aiSettings.endpoint, proxyFetch]);
 
   // Check for updates on mount
   useEffect(() => {
@@ -500,8 +515,9 @@ const AiChatComponent: React.FC = () => {
         // Do nothing, user stopped intentionally
       } else {
         // Check for OOM / Connection lost
-        const isLikelyOOM = err instanceof Error && (err.message?.includes("Failed to fetch") || err.message?.includes("NetworkError"));
-        const requestFailed = err instanceof Error && err.message?.includes("Ollama Request Failed");
+        const errorMessage = getTauriErrorMessage(err);
+        const isLikelyOOM = errorMessage.includes("Failed to fetch") || errorMessage.includes("NetworkError");
+        const requestFailed = errorMessage.includes("Ollama Request Failed");
         addMessageToSession(activeSessionId, {
           role: "ai",
           text: isLikelyOOM ? t('ai.error_oom') : (requestFailed ? t('ai.error.request_failed') : t('ai.error_connect', { endpoint: aiSettings.endpoint }))

@@ -1,5 +1,6 @@
 # dependencies
 node_modules
+bun.lock
 /.pnp
 .pnp.*
 .yarn/*
@@ -51,3 +52,5 @@ tmp
 *.key.pub
 .agents
 out
+apps/desktop/public/material-icons/
+

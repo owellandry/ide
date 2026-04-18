@@ -12,6 +12,9 @@ import { useApp } from "@/context/AppContext";
 import { useL10n } from "@/hooks/useL10n";
 import ContextMenu, { ContextMenuItem } from "@/components/ui/ContextMenu";
 import pm from "picomatch";
+import { getFileIconSpec, getFolderIconSpec } from "@/lib/fileIcons";
+import { primeMaterialIconPaths } from "@/lib/materialIconCache";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 interface FileEntry { name: string; path: string; is_dir: boolean; children?: FileEntry[]; }
 interface SearchResult { file_path: string; file_name: string; line_number: number; content: string; }
@@ -48,6 +51,70 @@ const GitExplorerComponent: React.FC = () => {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entry: FileEntry } | null>(null);
   const [newEntry, setNewEntry] = useState<{ parentPath: string; type: "file" | "folder" } | null>(null);
   const [newEntryName, setNewEntryName] = useState("");
+
+  useEffect(() => {
+    const iconPaths = new Set<string>();
+
+    const collectFromEntries = (items: FileEntry[]) => {
+      for (const entry of items) {
+        if (entry.is_dir) {
+          const closed = getFolderIconSpec(entry.name, false).src;
+          const opened = getFolderIconSpec(entry.name, true).src;
+          if (closed) iconPaths.add(closed);
+          if (opened) iconPaths.add(opened);
+          if (entry.children?.length) {
+            collectFromEntries(entry.children);
+          }
+        } else {
+          const fileIcon = getFileIconSpec(entry.name).src;
+          if (fileIcon) iconPaths.add(fileIcon);
+        }
+      }
+    };
+
+    collectFromEntries(entries);
+
+    for (const result of searchResults) {
+      const searchIcon = getFileIconSpec(result.file_name).src;
+      if (searchIcon) iconPaths.add(searchIcon);
+    }
+
+    if (iconPaths.size > 0) {
+      primeMaterialIconPaths(Array.from(iconPaths));
+    }
+  }, [entries, searchResults]);
+
+  const renderIconSpec = (
+    iconSpec: ReturnType<typeof getFileIconSpec>,
+    size: number,
+    active = false,
+  ) => {
+    if (iconSpec.src) {
+      return (
+        <MaterialIcon
+          src={iconSpec.src}
+          alt={iconSpec.alt}
+          size={size}
+          className="object-contain shrink-0"
+          style={{
+            filter: active ? "brightness(1.15)" : undefined,
+          }}
+          fallback={<iconSpec.Icon size={size} className={active ? "text-white" : iconSpec.className} />}
+        />
+      );
+    }
+
+    const Icon = iconSpec.Icon;
+    return <Icon size={size} className={active ? "text-white" : iconSpec.className} />;
+  };
+
+  const renderFileIcon = (fileName: string, size: number, active = false) => {
+    return renderIconSpec(getFileIconSpec(fileName), size, active);
+  };
+
+  const renderFolderIcon = (folderName: string, isExpanded: boolean, size: number, active = false) => {
+    return renderIconSpec(getFolderIconSpec(folderName, isExpanded), size, active);
+  };
 
   const loadDirectory = useCallback(async (path: string, parentPath?: string) => {
     setLoading(true);
@@ -345,6 +412,7 @@ const GitExplorerComponent: React.FC = () => {
                 <>
                   {items.map((e) => {
                     const isActive = currentFile?.path === e.path;
+                    const isExpanded = !!expandedDirs[e.path];
                     return (
                       <div key={e.path}>
                         <div 
@@ -361,8 +429,10 @@ const GitExplorerComponent: React.FC = () => {
                             ${contextMenu?.entry.path === e.path ? 'bg-white/[0.06] text-white' : ''}
                           `}
                         >
-                          {e.is_dir ? (expandedDirs[e.path] ? <ChevronDown size={13} className="text-[#555]" /> : <ChevronRight size={13} className="text-[#555]" />) : <div className="w-[13px]" />}
-                          {e.is_dir ? <Folder size={15} className={`${isActive ? 'text-white' : 'text-[#666]'}`} /> : <File size={15} className={`${isActive ? 'text-white' : 'text-[#444]'}`} />}
+                          {e.is_dir ? (isExpanded ? <ChevronDown size={13} className="text-[#555]" /> : <ChevronRight size={13} className="text-[#555]" />) : <div className="w-[13px]" />}
+                          {e.is_dir
+                            ? renderFolderIcon(e.name, isExpanded, 15, isActive)
+                            : renderFileIcon(e.name, 15, isActive)}
                           <span className={`truncate text-[12px] ${isActive ? 'font-medium' : ''}`}>{e.name}</span>
                         </div>
                         
@@ -465,10 +535,10 @@ const GitExplorerComponent: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto scrollbar-thin">
               {isSearching ? <div className="flex justify-center p-6"><RefreshCw size={14} className="animate-spin text-[#444]" /></div> :
-               searchResults.length > 0 ? searchResults.map((r, i) => (
+              searchResults.length > 0 ? searchResults.map((r, i) => (
                 <div key={i} onClick={() => handleSearchClick(r)} className="px-3 py-2.5 border-b border-[#1a1a1a] hover:bg-white/[0.03] cursor-pointer">
                   <div className="flex items-center gap-2 mb-1">
-                    <File size={11} className="text-[#555]" />
+                    {renderFileIcon(r.file_name, 11)}
                     <span className="text-[11px] text-white font-medium truncate">{r.file_name}</span>
                     <span className="text-[10px] text-[#444]">:{r.line_number}</span>
                   </div>

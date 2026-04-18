@@ -47,6 +47,17 @@ const SettingsView: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [systemInfo, setSystemInfo] = useState<Record<string, string> | null>(null);
 
+  const handleEditorNumberChange = (key: "fontSize" | "lineHeight", rawValue: string) => {
+    const parsed = Number(rawValue);
+    if (!Number.isFinite(parsed)) return;
+    const normalized = Math.round(parsed);
+    if (key === "fontSize") {
+      updateEditorSettings({ fontSize: normalized });
+      return;
+    }
+    updateEditorSettings({ lineHeight: normalized });
+  };
+
   useEffect(() => {
     if (isSettingsOpen && activeCategory === "about" && !systemInfo) {
       invoke("get_trixty_about_info")
@@ -143,7 +154,10 @@ Node.js: ${systemInfo.node_version}
                     <input
                       type="number"
                       value={editorSettings.fontSize}
-                      onChange={(e) => updateEditorSettings({ fontSize: parseInt(e.target.value) })}
+                      min={11}
+                      max={28}
+                      step={1}
+                      onChange={(e) => handleEditorNumberChange("fontSize", e.target.value)}
                       className="bg-[#111] border border-[#2a2a2a] rounded px-3 py-2 text-[13px] text-white focus:border-blue-500 outline-none transition-colors"
                     />
                   </div>
@@ -152,7 +166,10 @@ Node.js: ${systemInfo.node_version}
                     <input
                       type="number"
                       value={editorSettings.lineHeight}
-                      onChange={(e) => updateEditorSettings({ lineHeight: parseInt(e.target.value) })}
+                      min={14}
+                      max={42}
+                      step={1}
+                      onChange={(e) => handleEditorNumberChange("lineHeight", e.target.value)}
                       className="bg-[#111] border border-[#2a2a2a] rounded px-3 py-2 text-[13px] text-white focus:border-blue-500 outline-none transition-colors"
                     />
                   </div>

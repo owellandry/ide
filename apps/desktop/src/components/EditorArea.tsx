@@ -1,16 +1,35 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import MonacoEditor, { OnMount } from "@monaco-editor/react";
+import Image from "next/image";
 import { useApp } from "@/context/AppContext";
 import TabBar from "./TabBar";
 import { useL10n } from "@/hooks/useL10n";
 import MarketplaceView from "./MarketplaceView";
+import ReadmeViewControls from "./ReadmeViewControls";
+import ReadmePreview from "./ReadmePreview";
+import logoWhite from "@/assets/branding/logo-white.png";
 
 const EditorArea: React.FC = () => {
   const { currentFile, updateFileContent, openFiles, editorSettings } = useApp();
   const { t } = useL10n();
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const [readmeViewModeByPath, setReadmeViewModeByPath] = useState<
+    Record<string, "code" | "preview">
+  >({});
+  const safeFontSize = Math.max(11, Math.min(28, editorSettings.fontSize || 15));
+  const safeLineHeight = Math.max(
+    safeFontSize + 2,
+    Math.max(14, Math.min(42, editorSettings.lineHeight || 22)),
+  );
+  const isReadmeFile = Boolean(currentFile && /^readme(\..+)?$/i.test(currentFile.name));
+  const readmeViewMode =
+    isReadmeFile && currentFile ? readmeViewModeByPath[currentFile.path] ?? "preview" : "code";
+  const setReadmeViewMode = (mode: "code" | "preview") => {
+    if (!currentFile) return;
+    setReadmeViewModeByPath((prev) => ({ ...prev, [currentFile.path]: mode }));
+  };
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
@@ -47,25 +66,25 @@ const EditorArea: React.FC = () => {
         { token: 'key', foreground: '61afef' },
       ],
       colors: {
-        'editor.background': '#1c1c1c',
+        'editor.background': '#0a0b0d',
         'editor.foreground': '#abb2bf',
         'editorLineNumber.foreground': '#4b5263',
         'editorLineNumber.activeForeground': '#abb2bf',
-        'editor.lineHighlightBackground': '#2c313a',
+        'editor.lineHighlightBackground': '#15181d',
         'editorCursor.foreground': '#528bff',
-        'editor.selectionBackground': '#3e445190',
-        'editor.inactiveSelectionBackground': '#3e445140',
-        'editorBracketMatch.background': '#515a6b',
-        'editorBracketMatch.border': '#515a6b',
+        'editor.selectionBackground': '#334f7a80',
+        'editor.inactiveSelectionBackground': '#334f7a40',
+        'editorBracketMatch.background': '#2f3948',
+        'editorBracketMatch.border': '#3b4658',
         'editorOverviewRuler.border': '#00000000',
-        'editor.border': '#181a1f',
-        'editorIndentGuide.background': '#3b4048',
-        'editorIndentGuide.activeBackground': '#c678dd',
-        'editorSuggestWidget.background': '#1c1c1c',
-        'editorSuggestWidget.border': '#181a1f',
-        'editorSuggestWidget.selectedBackground': '#2c313a',
-        'editorWidget.background': '#1c1c1c',
-        'editorWidget.border': '#181a1f',
+        'editor.border': '#0f1115',
+        'editorIndentGuide.background': '#232a33',
+        'editorIndentGuide.activeBackground': '#7a5f96',
+        'editorSuggestWidget.background': '#0f1217',
+        'editorSuggestWidget.border': '#161a20',
+        'editorSuggestWidget.selectedBackground': '#1c222b',
+        'editorWidget.background': '#0f1217',
+        'editorWidget.border': '#161a20',
       }
     });
 
@@ -127,58 +146,81 @@ const EditorArea: React.FC = () => {
     }
   };
   return (
-    <div className="flex-1 w-full h-full overflow-hidden flex flex-col bg-[#0e0e0e]">
+    <div className="flex-1 w-full h-full overflow-hidden flex flex-col bg-[#090a0c]">
       <TabBar />
 
       <div className="flex-1 overflow-hidden relative">
         {isVirtualTab ? (
           renderVirtualView()
         ) : currentFile ? (
-          <MonacoEditor
-            height="100%"
-            language={currentFile.language}
-            value={currentFile.content}
-            theme="trixty-dark"
-            onMount={handleEditorDidMount}
-            onChange={handleEditorChange}
-            path={currentFile.path}
-            options={{
-              minimap: { enabled: true },
-              fontSize: editorSettings.fontSize,
-              fontFamily: editorSettings.fontFamily,
-              fontLigatures: true,
-              lineHeight: editorSettings.lineHeight,
-              letterSpacing: 0.5,
-              scrollbar: {
-                vertical: "visible",
-                horizontal: "visible",
-                useShadows: false,
-                verticalScrollbarSize: 10,
-                horizontalScrollbarSize: 10,
-              },
-              lineNumbers: "on",
-              roundedSelection: true,
-              scrollBeyondLastLine: false,
-              readOnly: false,
-              automaticLayout: true,
-              padding: { top: 15 },
-              overviewRulerBorder: false,
-              hideCursorInOverviewRuler: true,
-              renderLineHighlight: "all",
-              fixedOverflowWidgets: true,
-              bracketPairColorization: { enabled: true },
-              guides: { bracketPairs: true },
-              suggestOnTriggerCharacters: true,
-              acceptSuggestionOnEnter: "on",
-              quickSuggestions: true,
-              tabCompletion: "on",
-              wordBasedSuggestions: "allDocuments",
-              parameterHints: { enabled: true },
-              suggest: {
-                showIcons: true
-              }
-            }}
-          />
+          <div className="h-full w-full relative">
+            {isReadmeFile && (
+              <ReadmeViewControls mode={readmeViewMode} onChange={setReadmeViewMode} />
+            )}
+            {isReadmeFile && readmeViewMode === "preview" ? (
+              <ReadmePreview fileName={currentFile.name} content={currentFile.content} />
+            ) : (
+              <>
+                <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center">
+                  <Image
+                    src={logoWhite.src}
+                    alt=""
+                    aria-hidden={true}
+                    width={230}
+                    height={230}
+                    className="w-[230px] h-[230px] object-contain opacity-[0.022] saturate-0"
+                  />
+                </div>
+                <div className="absolute inset-0 z-[2]">
+                  <MonacoEditor
+                    height="100%"
+                    language={currentFile.language}
+                    value={currentFile.content}
+                    theme="trixty-dark"
+                    onMount={handleEditorDidMount}
+                    onChange={handleEditorChange}
+                    path={currentFile.path}
+                    options={{
+                      minimap: { enabled: true },
+                      fontSize: safeFontSize,
+                      fontFamily: editorSettings.fontFamily,
+                      fontLigatures: true,
+                      lineHeight: safeLineHeight,
+                      letterSpacing: 0.5,
+                      scrollbar: {
+                        vertical: "visible",
+                        horizontal: "visible",
+                        useShadows: false,
+                        verticalScrollbarSize: 10,
+                        horizontalScrollbarSize: 10,
+                      },
+                      lineNumbers: "on",
+                      roundedSelection: true,
+                      scrollBeyondLastLine: false,
+                      readOnly: false,
+                      automaticLayout: true,
+                      padding: { top: 15 },
+                      overviewRulerBorder: false,
+                      hideCursorInOverviewRuler: true,
+                      renderLineHighlight: "all",
+                      fixedOverflowWidgets: true,
+                      bracketPairColorization: { enabled: true },
+                      guides: { bracketPairs: true },
+                      suggestOnTriggerCharacters: true,
+                      acceptSuggestionOnEnter: "on",
+                      quickSuggestions: true,
+                      tabCompletion: "on",
+                      wordBasedSuggestions: "allDocuments",
+                      parameterHints: { enabled: true },
+                      suggest: {
+                        showIcons: true
+                      }
+                    }}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         ) : null}
       </div>
     </div>

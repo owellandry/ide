@@ -1,27 +1,39 @@
 "use client";
 
-import React from "react";
-import { X, FileCode, FileText, FileJson, FileType, Package } from "lucide-react";
+import React, { useEffect } from "react";
+import { X } from "lucide-react";
 import { useApp, FileState } from "@/context/AppContext";
+import { getFileIconSpec } from "@/lib/fileIcons";
+import { primeMaterialIconPaths } from "@/lib/materialIconCache";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 const TabBar: React.FC = () => {
   const { openFiles, currentFile, setCurrentFile, closeFile } = useApp();
 
+  useEffect(() => {
+    const paths = openFiles
+      .map((file) => getFileIconSpec(file.name, file.type === "virtual").src)
+      .filter((src): src is string => typeof src === "string");
+
+    primeMaterialIconPaths(paths);
+  }, [openFiles]);
+
   const getFileIcon = (file: FileState) => {
-    if (file.type === "virtual") {
-      return <Package size={13} className="text-white/50" />;
+    const iconSpec = getFileIconSpec(file.name, file.type === "virtual");
+    if (iconSpec.src) {
+      return (
+        <MaterialIcon
+          src={iconSpec.src}
+          alt={iconSpec.alt}
+          size={13}
+          className="w-[13px] h-[13px] object-contain shrink-0"
+          fallback={<iconSpec.Icon size={13} className={iconSpec.className} />}
+        />
+      );
     }
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    switch (ext) {
-      case "js": case "jsx": return <FileCode size={13} className="text-yellow-400/80" />;
-      case "ts": case "tsx": return <FileCode size={13} className="text-blue-400/80" />;
-      case "json": return <FileJson size={13} className="text-yellow-500/80" />;
-      case "md": return <FileText size={13} className="text-white/50" />;
-      case "rs": return <FileCode size={13} className="text-orange-400/80" />;
-      case "css": case "scss": return <FileCode size={13} className="text-purple-400/80" />;
-      case "html": return <FileCode size={13} className="text-red-400/80" />;
-      default: return <FileType size={13} className="text-white/30" />;
-    }
+
+    const FileIcon = iconSpec.Icon;
+    return <FileIcon size={13} className={iconSpec.className} />;
   };
 
   if (openFiles.length === 0) return null;
@@ -42,7 +54,9 @@ const TabBar: React.FC = () => {
           >
             {isActive && <div className="absolute top-0 left-0 right-0 h-[1px] bg-white/40" />}
             
-            <div className="shrink-0">{getFileIcon(file)}</div>
+            <div className="flex w-[14px] h-[14px] shrink-0 items-center justify-center overflow-hidden">
+              {getFileIcon(file)}
+            </div>
             
             <span className="text-[11px] truncate flex-1">
               {file.name}

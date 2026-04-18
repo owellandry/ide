@@ -73,6 +73,31 @@ export const isTauri = (): boolean => {
   return typeof window !== 'undefined' && window.__TAURI_INTERNALS__ !== undefined;
 };
 
+export const getTauriErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error);
+  }
+};
+
+export const isExpectedOllamaUnavailableError = (error: unknown): boolean => {
+  const message = getTauriErrorMessage(error).toLowerCase();
+
+  return (
+    message.includes("error sending request for url") ||
+    message.includes("connection refused") ||
+    message.includes("failed to connect") ||
+    message.includes("tcp connect error") ||
+    message.includes("actively refused") ||
+    message.includes("os error 10061") ||
+    message.includes("http://localhost:11434")
+  );
+};
+
 /**
  * A safe wrapper around Tauri's 'invoke' command.
  * 
@@ -90,7 +115,9 @@ export async function safeInvoke<K extends keyof TauriInvokeMap>(
     try {
       return await tauriInvoke<TauriInvokeMap[K]["return"]>(cmd, payload);
     } catch (error) {
-      if (!options.silent) {
+      const isExpectedOllamaDown =
+        cmd === "ollama_proxy" && isExpectedOllamaUnavailableError(error);
+      if (!options.silent && !isExpectedOllamaDown) {
         console.error(`[Tauri Invoke Error] ${cmd}:`, error);
       }
       throw error;

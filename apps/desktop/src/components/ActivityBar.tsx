@@ -1,13 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { Settings, Package, Code2 } from "lucide-react";
+import { Settings, Package } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { trixty, WebviewView } from "@/api/trixty";
+import { safeInvoke as invoke } from "@/api/tauri";
 import { useL10n } from "@/hooks/useL10n";
-import logoWhite from "@/assets/branding/logo-white.png";
 
 const ActivityBar: React.FC = () => {
-  const { activeSidebarTab, setActiveSidebarTab, isSidebarOpen, setSidebarOpen, openFile, setSettingsOpen } = useApp();
+  const {
+    activeSidebarTab,
+    setActiveSidebarTab,
+    isSidebarOpen,
+    setSidebarOpen,
+    openFile,
+    setSettingsOpen,
+    rootPath,
+  } = useApp();
   const [plugins, setPlugins] = useState<WebviewView[]>([]);
+  const [gitChangeCount, setGitChangeCount] = useState(0);
   const { t } = useL10n();
 
   useEffect(() => {
@@ -22,6 +31,46 @@ const ActivityBar: React.FC = () => {
     update();
     return trixty.window.subscribe(update);
   }, [activeSidebarTab, setActiveSidebarTab]);
+
+  useEffect(() => {
+    if (!rootPath) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const refreshGitCount = async () => {
+      try {
+        const status = await invoke("get_git_status", { path: rootPath });
+        const totalChanged = status
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0).length;
+
+        if (isMounted) {
+          setGitChangeCount(totalChanged);
+        }
+      } catch {
+        if (isMounted) {
+          setGitChangeCount(0);
+        }
+      }
+    };
+
+    const onWindowFocus = () => {
+      void refreshGitCount();
+    };
+
+    void refreshGitCount();
+    const intervalId = window.setInterval(onWindowFocus, 7000);
+    window.addEventListener("focus", onWindowFocus);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", onWindowFocus);
+    };
+  }, [rootPath]);
 
   const handleTabClick = (id: string) => {
     // Extensions opens a virtual tab directly, not a sidebar panel
@@ -49,6 +98,9 @@ const ActivityBar: React.FC = () => {
 
       {plugins.map((item) => {
         const isActive = activeSidebarTab === item.id && isSidebarOpen;
+        const effectiveGitChangeCount = rootPath ? gitChangeCount : 0;
+        const showGitBadge = item.id === "git" && effectiveGitChangeCount > 0;
+
         return (
           <button
             key={item.id}
@@ -58,6 +110,11 @@ const ActivityBar: React.FC = () => {
             title={t(item.title)}
           >
             {item.icon}
+            {showGitBadge && (
+              <span className="absolute -right-1 -bottom-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0ea5e9] text-white text-[10px] leading-[18px] font-semibold shadow-[0_0_0_2px_#0a0a0a]">
+                {effectiveGitChangeCount > 99 ? "99+" : effectiveGitChangeCount}
+              </span>
+            )}
             {isActive && (
               <div className="absolute left-0 top-[8px] bottom-[8px] w-[2px] bg-white rounded-r-full" />
             )}
