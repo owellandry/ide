@@ -25,6 +25,7 @@ import { useApp } from "@/context/AppContext";
 import { useL10n } from "@/hooks/useL10n";
 import logoWhite from "@/assets/branding/logo-white.png";
 import AgentSettings from "@/addons/builtin.agent-support/AgentSettings";
+import { getImageSrc } from "@/lib/images";
 
 const SettingsView: React.FC = () => {
   const {
@@ -46,6 +47,7 @@ const SettingsView: React.FC = () => {
   const [newPattern, setNewPattern] = useState("");
   const [copied, setCopied] = useState(false);
   const [systemInfo, setSystemInfo] = useState<Record<string, string> | null>(null);
+  const logoSrc = getImageSrc(logoWhite);
 
   const handleEditorNumberChange = (key: "fontSize" | "lineHeight", rawValue: string) => {
     const parsed = Number(rawValue);
@@ -335,7 +337,8 @@ Node.js: ${systemInfo.node_version}
               <div className="p-8 border-b border-[#1a1a1a] flex items-center justify-between">
                 <div className="flex items-center gap-5">
                   <div className="w-14 h-14 bg-white/[0.03] rounded-2xl flex items-center justify-center border border-white/5">
-                    <img src={logoWhite.src} alt="Trixty Logo" className="w-8 h-8 object-contain" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={logoSrc} alt="Trixty Logo" className="w-8 h-8 object-contain" />
                   </div>
                   <div>
                     <h4 className="text-[18px] font-bold text-white tracking-tight">Trixty</h4>

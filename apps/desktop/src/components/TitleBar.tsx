@@ -5,11 +5,13 @@ import { Minus, Square, X, Copy, PanelRight } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useL10n } from "@/hooks/useL10n";
 import logoWhite from "@/assets/branding/logo-white.png";
+import { getImageSrc } from "@/lib/images";
 
 const TitleBar: React.FC = () => {
   const { currentFile, rootPath, isRightPanelOpen, setRightPanelOpen } = useApp();
   const [isMaximized, setIsMaximized] = useState(true);
   const { t } = useL10n();
+  const logoSrc = getImageSrc(logoWhite);
 
   // Build dynamic title
   const buildTitle = () => {
@@ -87,7 +89,8 @@ const TitleBar: React.FC = () => {
       >
         {/* Logo */}
         <div className="w-5 h-5 shrink-0 flex items-center justify-center pt-0.5">
-          <img src={logoWhite.src} alt="Trixty Logo" className="w-4 h-4 object-contain brightness-100" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoSrc} alt="Trixty Logo" className="w-4 h-4 object-contain brightness-100" />
         </div>
 
         {/* Title */}

@@ -2,7 +2,6 @@
 
 import React, { useRef, useState } from "react";
 import MonacoEditor, { OnMount } from "@monaco-editor/react";
-import Image from "next/image";
 import { useApp } from "@/context/AppContext";
 import TabBar from "./TabBar";
 import { useL10n } from "@/hooks/useL10n";
@@ -10,9 +9,10 @@ import MarketplaceView from "./MarketplaceView";
 import ReadmeViewControls from "./ReadmeViewControls";
 import ReadmePreview from "./ReadmePreview";
 import logoWhite from "@/assets/branding/logo-white.png";
+import { getImageSrc } from "@/lib/images";
 
 const EditorArea: React.FC = () => {
-  const { currentFile, updateFileContent, openFiles, editorSettings } = useApp();
+  const { currentFile, updateFileContent, openFiles, editorSettings, rootPath } = useApp();
   const { t } = useL10n();
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const [readmeViewModeByPath, setReadmeViewModeByPath] = useState<
@@ -23,6 +23,7 @@ const EditorArea: React.FC = () => {
     safeFontSize + 2,
     Math.max(14, Math.min(42, editorSettings.lineHeight || 22)),
   );
+  const logoSrc = getImageSrc(logoWhite);
   const isReadmeFile = Boolean(currentFile && /^readme(\..+)?$/i.test(currentFile.name));
   const readmeViewMode =
     isReadmeFile && currentFile ? readmeViewModeByPath[currentFile.path] ?? "preview" : "code";
@@ -158,16 +159,20 @@ const EditorArea: React.FC = () => {
               <ReadmeViewControls mode={readmeViewMode} onChange={setReadmeViewMode} />
             )}
             {isReadmeFile && readmeViewMode === "preview" ? (
-              <ReadmePreview fileName={currentFile.name} content={currentFile.content} />
+              <ReadmePreview
+                fileName={currentFile.name}
+                filePath={currentFile.path}
+                workspaceRoot={rootPath}
+                content={currentFile.content}
+              />
             ) : (
               <>
                 <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center">
-                  <Image
-                    src={logoWhite.src}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={logoSrc}
                     alt=""
                     aria-hidden={true}
-                    width={230}
-                    height={230}
                     className="w-[230px] h-[230px] object-contain opacity-[0.022] saturate-0"
                   />
                 </div>

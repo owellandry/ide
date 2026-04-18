@@ -4,16 +4,17 @@ import * as ResizablePrimitive from "react-resizable-panels";
 import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ResizablePanelGroup = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof ResizablePrimitive.Group>) => (
+type ResizablePanelGroupProps = Omit<
+  React.ComponentProps<typeof ResizablePrimitive.Group>,
+  "orientation"
+> & {
+  direction?: "horizontal" | "vertical";
+};
+
+const ResizablePanelGroup = ({ className, direction, ...props }: ResizablePanelGroupProps) => (
   <ResizablePrimitive.Group
-    className={cn(
-      "flex h-full w-full",
-      (props as { direction?: "horizontal" | "vertical" }).direction === "vertical" && "flex-col",
-      className
-    )}
+    orientation={direction}
+    className={cn("flex h-full w-full", direction === "vertical" && "flex-col", className)}
     {...props}
   />
 );

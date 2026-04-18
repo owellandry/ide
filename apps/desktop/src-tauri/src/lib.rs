@@ -5,10 +5,11 @@ mod about;
 mod extensions;
 use extensions::*;
 
-use pty::{resize_pty, spawn_pty, write_to_pty, kill_pty, PtyState};
+use pty::{kill_pty, resize_pty, spawn_pty, write_to_pty, PtySessions};
 use tunnel::{get_active_ports, start_tunnel, stop_tunnel, TunnelState};
 use serde::Serialize;
 use std::fs;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use sysinfo::System;
 use std::process::Command;
@@ -631,7 +632,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .manage(Arc::new(Mutex::new(None::<PtyState>)))
+        .manage(PtySessions::from(Arc::new(Mutex::new(HashMap::new()))))
         .manage(Arc::new(Mutex::new(SystemState { sys: System::new_all() })))
         .manage(TunnelState { instances: Mutex::new(std::collections::HashMap::new()) })
         .invoke_handler(tauri::generate_handler![

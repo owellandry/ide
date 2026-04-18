@@ -70,3 +70,306 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.05) transparent;
 }
+
+.trixty-readme {
+  color: #d7dde8;
+  font-size: 14px;
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+}
+
+.trixty-readme > :first-child {
+  margin-top: 0;
+}
+
+.trixty-readme > :last-child {
+  margin-bottom: 0;
+}
+
+.trixty-readme .readme-center-hero {
+  margin: 0 0 2.25rem;
+  padding: 1.75rem 1.5rem 1.35rem;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top, rgba(74, 144, 226, 0.14), transparent 42%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.015));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.trixty-readme .readme-center-block,
+.trixty-readme .readme-center-footer {
+  text-align: center;
+}
+
+.trixty-readme .readme-center-footer {
+  margin-top: 2rem;
+  color: #94a0b4;
+}
+
+.trixty-readme .readme-center-hero > img:first-child,
+.trixty-readme .readme-center-hero > p:first-child img:first-child {
+  display: inline-block;
+  max-width: min(148px, 42vw);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trixty-readme .readme-center-hero h1 {
+  margin: 0.7rem 0 0.25rem;
+  color: #f7fbff;
+  font-size: clamp(2rem, 4vw, 2.9rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.trixty-readme .readme-center-hero p {
+  max-width: 760px;
+  margin: 0.7rem auto;
+  color: #e4ebf7;
+}
+
+.trixty-readme .readme-center-hero strong {
+  color: #f9fbff;
+}
+
+.trixty-readme .readme-badges,
+.trixty-readme .readme-inline-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.trixty-readme .readme-badges {
+  margin-top: 1rem;
+}
+
+.trixty-readme .readme-badge-link {
+  border-bottom: 0;
+}
+
+.trixty-readme .readme-badge {
+  display: block;
+  height: 20px;
+  width: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trixty-readme h1,
+.trixty-readme h2,
+.trixty-readme h3,
+.trixty-readme h4,
+.trixty-readme h5,
+.trixty-readme h6 {
+  color: #f6f8fc;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.trixty-readme h2 {
+  margin: 2.7rem 0 1rem;
+  padding-bottom: 0.65rem;
+  font-size: 1.65rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.trixty-readme h3 {
+  margin: 1.8rem 0 0.7rem;
+  font-size: 1.18rem;
+}
+
+.trixty-readme p,
+.trixty-readme ul,
+.trixty-readme ol,
+.trixty-readme blockquote,
+.trixty-readme hr,
+.trixty-readme .readme-code-block,
+.trixty-readme .readme-table-wrap,
+.trixty-readme details {
+  margin: 1rem 0;
+}
+
+.trixty-readme p {
+  color: #c7cfdd;
+}
+
+.trixty-readme strong {
+  color: #f7fbff;
+  font-weight: 700;
+}
+
+.trixty-readme a {
+  color: #86c2ff;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.trixty-readme a:hover {
+  color: #b7dbff;
+  border-bottom-color: rgba(134, 194, 255, 0.45);
+}
+
+.trixty-readme hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.trixty-readme ul,
+.trixty-readme ol {
+  padding-left: 1.4rem;
+}
+
+.trixty-readme li {
+  margin: 0.45rem 0;
+  color: #cfd6e2;
+}
+
+.trixty-readme li::marker {
+  color: #79b8ff;
+}
+
+.trixty-readme blockquote {
+  padding: 0.85rem 1rem;
+  border-left: 3px solid rgba(121, 184, 255, 0.65);
+  border-radius: 0 12px 12px 0;
+  color: #d8e4f7;
+  background: rgba(104, 164, 255, 0.08);
+}
+
+.trixty-readme :not(pre) > code,
+.trixty-readme kbd {
+  display: inline-block;
+  padding: 0.12rem 0.4rem;
+  color: #f2f6fc;
+  font-size: 0.92em;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.trixty-readme .readme-code-block {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: #0c1118;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.trixty-readme .readme-code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.trixty-readme .readme-code-language {
+  color: #9fb4cc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.trixty-readme .readme-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: #aebed4;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.trixty-readme .readme-copy-button:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.trixty-readme pre {
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  background: transparent;
+}
+
+.trixty-readme pre code {
+  display: block;
+  min-width: max-content;
+  padding: 1rem 1rem 1.05rem;
+  color: #d6e2f1;
+  line-height: 1.7;
+  background: transparent;
+}
+
+.trixty-readme img,
+.trixty-readme video {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.trixty-readme details {
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.trixty-readme summary {
+  cursor: pointer;
+  color: #f3f7ff;
+  font-weight: 600;
+}
+
+.trixty-readme .readme-table-wrap {
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+}
+
+.trixty-readme table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+
+.trixty-readme thead {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.trixty-readme th,
+.trixty-readme td {
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.trixty-readme th {
+  color: #f5f8fd;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.trixty-readme td {
+  color: #ccd5e2;
+}

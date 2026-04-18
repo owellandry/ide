@@ -5,7 +5,7 @@
   "identifier": "trixty.ide",
   "build": {
     "frontendDist": "../out",
-    "devUrl": "http://localhost:3000",
+    "devUrl": "http://localhost:1420",
     "beforeDevCommand": "pnpm dev",
     "beforeBuildCommand": "pnpm build"
   },
@@ -27,6 +27,12 @@
     ],
     "withGlobalTauri": true,
     "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "**/*"
+        ]
+      },
       "csp": null
     }
   },

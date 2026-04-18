@@ -7,11 +7,15 @@
   },
   "scripts": {
     "build": "turbo run build",
+    "biome:check": "biome check package.json biome.json .gitignore apps/desktop/package.json apps/desktop/vite.config.ts apps/desktop/tsconfig.json apps/desktop/src/app/layout.tsx apps/desktop/src/api/trixty.ts scripts/run-vinext-build.mjs scripts/run-desktop-dev.mjs --max-diagnostics 50",
+    "biome:write": "biome check --write package.json biome.json .gitignore apps/desktop/package.json apps/desktop/vite.config.ts apps/desktop/tsconfig.json apps/desktop/src/app/layout.tsx apps/desktop/src/api/trixty.ts scripts/run-vinext-build.mjs scripts/run-desktop-dev.mjs --max-diagnostics 50",
+    "format": "biome format --write package.json biome.json apps/desktop/package.json apps/desktop/vite.config.ts apps/desktop/tsconfig.json apps/desktop/src/app/layout.tsx apps/desktop/src/api/trixty.ts scripts/run-vinext-build.mjs scripts/run-desktop-dev.mjs",
     "desktop": "npm run version:sync && npm run icons:sync && node scripts/run-desktop-dev.mjs",
     "version:sync": "node scripts/sync-version.mjs",
     "icons:sync": "pnpm --filter @trixty/desktop run icons:sync"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.4.12",
     "turbo": "^2"
   },
   "packageManager": "pnpm@9.15.0",

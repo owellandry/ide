@@ -5,19 +5,27 @@ import { Terminal as Xterm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { listen } from "@tauri-apps/api/event";
 import { safeInvoke as invoke } from "@/api/tauri";
-import { useApp } from "@/context/AppContext";
 import { useL10n } from "@/hooks/useL10n";
 import "@xterm/xterm/css/xterm.css";
 
-const Terminal: React.FC = () => {
-  const { rootPath, terminalPath } = useApp();
+interface TerminalProps {
+  sessionId: string;
+  cwd?: string | null;
+  isActive?: boolean;
+  onActivate?: () => void;
+}
+
+interface PtyOutputPayload {
+  session_id: string;
+  data: string;
+}
+
+const Terminal: React.FC<TerminalProps> = ({ sessionId, cwd, isActive = false, onActivate }) => {
   const { t } = useL10n();
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<Xterm | null>(null);
-  const initialized = useRef(false);
-  const activePtyPath = useRef<string | null | undefined>(undefined); // tracks last spawned path
+  const fitAddonRef = useRef<FitAddon | null>(null);
 
-  // 1. Initialize Xterm once on mount
   useEffect(() => {
     if (!terminalRef.current || xtermRef.current) return;
 
@@ -50,91 +58,145 @@ const Terminal: React.FC = () => {
       },
       fontSize: 13,
       fontFamily: "'Cascadia Code', 'Fira Code', Consolas, monospace",
-      lineHeight: 1.3,
+      lineHeight: 1.2,
       letterSpacing: 0,
       scrollback: 5000,
+      allowTransparency: true,
     });
 
     const fitAddon = new FitAddon();
+    fitAddonRef.current = fitAddon;
     term.loadAddon(fitAddon);
     term.open(terminalRef.current);
+    term.focus();
     xtermRef.current = term;
 
-    term.onData((data) => {
-      invoke("write_to_pty", { data }).catch(e => console.error("PTY write error:", e));
+    const disposable = term.onData((data) => {
+      invoke("write_to_pty", { sessionId, data }).catch((error) => {
+        console.error("PTY write error:", error);
+      });
     });
 
+    const resizeTerminal = () => {
+      if (!terminalRef.current || !xtermRef.current || !fitAddonRef.current) return;
+      if (terminalRef.current.clientWidth <= 0 || terminalRef.current.clientHeight <= 0) return;
+
+      fitAddonRef.current.fit();
+      invoke("resize_pty", {
+        sessionId,
+        rows: xtermRef.current.rows,
+        cols: xtermRef.current.cols,
+      }).catch((error) => {
+        console.error("PTY resize error:", error);
+      });
+    };
+
     const resizeObserver = new ResizeObserver(() => {
-      if (terminalRef.current && terminalRef.current.clientWidth > 0) {
-        fitAddon.fit();
-        invoke("resize_pty", {
-          rows: term.rows,
-          cols: term.cols
-        }).catch(e => console.error("PTY resize error:", e));
-      }
+      // Debounce resize to avoid excessive calls
+      window.requestAnimationFrame(() => {
+        resizeTerminal();
+      });
     });
     resizeObserver.observe(terminalRef.current);
 
-    setTimeout(() => {
-      if (terminalRef.current && terminalRef.current.clientWidth > 0) {
-        fitAddon.fit();
-      }
-    }, 150);
+    // Initial resize with a slight delay to ensure DOM is ready
+    window.setTimeout(resizeTerminal, 120);
 
     return () => {
       resizeObserver.disconnect();
+      disposable.dispose();
       term.dispose();
+      fitAddonRef.current = null;
       xtermRef.current = null;
     };
-  }, []);
+  }, [sessionId]);
 
-  // 2. Handle PTY session and path changes
   useEffect(() => {
     if (!xtermRef.current) return;
 
-    const targetPath = terminalPath || rootPath || undefined;
-
-    // Skip if we're already running a PTY for this exact path
-    if (activePtyPath.current !== undefined && activePtyPath.current === targetPath) return;
-    activePtyPath.current = targetPath ?? null;
-
-    let isCanceled = false;
+    let isCancelled = false;
     let unlisten: (() => void) | undefined;
 
-    const setupPty = async () => {
+    const setup = async () => {
       try {
-        // Kill any existing PTY before spawning a new one
-        await invoke("kill_pty").catch(() => { /* ignore if none active */ });
-
-        const u = await listen<string>("pty-output", (event) => {
-          if (!isCanceled && xtermRef.current) {
-            xtermRef.current.write(event.payload);
+        const stopListening = await listen<PtyOutputPayload>("pty-output", (event) => {
+          if (!xtermRef.current || event.payload.session_id !== sessionId) {
+            return;
           }
+
+          xtermRef.current.write(event.payload.data);
         });
-        
-        if (isCanceled) {
-          u();
+
+        if (isCancelled) {
+          stopListening();
           return;
         }
-        
-        unlisten = u;
-        await invoke("spawn_pty", { cwd: targetPath });
-      } catch (err) {
-        if (!isCanceled && xtermRef.current) {
-          xtermRef.current.writeln("\x1b[31m" + t('terminal.error_connect') + "\x1b[0m " + err);
+
+        unlisten = stopListening;
+
+        xtermRef.current?.clear();
+        await invoke("spawn_pty", {
+          sessionId,
+          cwd: cwd ?? undefined,
+        });
+
+        window.setTimeout(() => {
+          const term = xtermRef.current;
+          if (!term || !fitAddonRef.current) return;
+          fitAddonRef.current.fit();
+          void invoke("resize_pty", {
+            sessionId,
+            rows: term.rows,
+            cols: term.cols,
+          });
+        }, 90);
+      } catch (error) {
+        const term = xtermRef.current;
+        if (!isCancelled && term) {
+          term.writeln(`\x1b[31m${t("terminal.error_connect")}\x1b[0m ${error}`);
         }
       }
     };
 
-    setupPty();
+    setup();
 
     return () => {
-      isCanceled = true;
+      isCancelled = true;
       if (unlisten) unlisten();
+      void invoke("kill_pty", { sessionId }).catch(() => undefined);
     };
-  }, [terminalPath, rootPath]);
+  }, [cwd, sessionId, t]);
 
-  return <div ref={terminalRef} className="w-full p-3 h-full" />;
+  useEffect(() => {
+    if (!isActive || !xtermRef.current) return;
+
+    xtermRef.current.focus();
+    
+    // Delay fit to ensure the terminal is visible and has proper dimensions
+    window.setTimeout(() => {
+      if (fitAddonRef.current && xtermRef.current) {
+        fitAddonRef.current.fit();
+        invoke("resize_pty", {
+          sessionId,
+          rows: xtermRef.current.rows,
+          cols: xtermRef.current.cols,
+        }).catch((error) => {
+          console.error("PTY resize error:", error);
+        });
+      }
+    }, 50);
+  }, [isActive, sessionId]);
+
+  return (
+    <div
+      className={`h-full w-full overflow-hidden ${
+        isActive ? "border-white/15 bg-[#0d0d0d]" : "border-white/8 bg-[#0b0b0b]"
+      }`}
+      onMouseDown={onActivate}
+    >
+      <div ref={terminalRef} className="h-full w-full" />
+    </div>
+  );
 };
 
 export default Terminal;
